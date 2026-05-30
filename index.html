@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>口コミ返信AI</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f8f8f6;
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid #e8e5e0;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #f5a623, #e8761a);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: #fff; font-weight: 700; flex-shrink: 0;
+    }
+    .logo-text { font-size: 17px; font-weight: 700; }
+    .logo-sub { font-size: 10px; color: #aaa; letter-spacing: 0.08em; }
+    main { max-width: 680px; margin: 0 auto; padding: 24px 16px 80px; display: grid; gap: 20px; }
+
+    .label { display: block; font-size: 11px; color: #999; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    select {
+      width: 100%; padding: 10px 12px;
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 8px; color: #1a1a1a; font-size: 14px;
+      font-family: inherit; outline: none; cursor: pointer;
+    }
+    .tone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tone-btn {
+      padding: 8px 10px;
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 7px; color: #555; font-size: 12px;
+      cursor: pointer; text-align: left; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tone-btn.active {
+      background: rgba(245,166,35,0.1);
+      border: 1.5px solid #f5a623;
+      color: #d4840a;
+    }
+
+    .input-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .img-btn {
+      padding: 6px 12px;
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 6px; color: #666; font-size: 12px;
+      cursor: pointer; font-family: inherit;
+    }
+    .drop-zone {
+      border: 1.5px dashed #ccc;
+      border-radius: 12px;
+      background: #fff;
+      transition: all 0.2s;
+    }
+    .drop-zone.over { border-color: #f5a623; background: rgba(245,166,35,0.03); }
+    textarea {
+      width: 100%; padding: 14px;
+      background: transparent; border: none;
+      color: #1a1a1a; font-size: 14px; line-height: 1.8;
+      resize: vertical; outline: none; font-family: inherit;
+      min-height: 140px;
+    }
+    textarea::placeholder { color: #ccc; }
+    .meta { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11px; color: #bbb; }
+
+    .preview-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .preview-row img { height: 44px; border-radius: 6px; border: 1px solid #ddd; object-fit: cover; }
+    .preview-row span { font-size: 11px; color: #999; }
+    .del-btn { font-size: 11px; color: #bbb; background: none; border: none; cursor: pointer; font-family: inherit; }
+
+    .error-box {
+      padding: 10px 14px; background: #fff5f5;
+      border: 1px solid #ffcccc; border-radius: 8px;
+      color: #c0392b; font-size: 13px;
+    }
+
+    .gen-btn {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, #f5a623, #e8761a);
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit; letter-spacing: 0.06em;
+      transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(245,166,35,0.35);
+    }
+    .gen-btn:disabled {
+      background: #f0f0ee; color: #bbb;
+      box-shadow: none; cursor: default;
+    }
+
+    .reply-box {
+      background: #fff; border: 1px solid #e8e5e0;
+      border-radius: 12px; overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      animation: fadeIn 0.4s ease;
+    }
+    .reply-header {
+      padding: 11px 14px; background: #fafaf8;
+      border-bottom: 1px solid #eee;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .reply-label { font-size: 11px; color: #999; letter-spacing: 0.1em; text-transform: uppercase; }
+    .copy-btn {
+      padding: 5px 14px;
+      background: rgba(245,166,35,0.1);
+      border: 1px solid rgba(245,166,35,0.4);
+      border-radius: 6px; color: #d4840a;
+      font-size: 12px; cursor: pointer; font-family: inherit;
+      transition: all 0.2s;
+    }
+    .copy-btn.done { background: rgba(39,174,96,0.1); border-color: rgba(39,174,96,0.4); color: #27ae60; }
+    .reply-body { padding: 18px; font-size: 14px; line-height: 1.9; color: #333; white-space: pre-wrap; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">★</div>
+    <div>
+      <div class="logo-text">口コミ返信AI</div>
+      <div class="logo-sub">REVIEW REPLY ASSISTANT</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="row2">
+      <div>
+        <label class="label">業種</label>
+        <select id="businessType">
+          <option>飲食店</option>
+          <option>美容院・サロン</option>
+          <option>ホテル・宿泊施設</option>
+          <option>小売店</option>
+          <option>医療・クリニック</option>
+          <option>その他</option>
+        </select>
+      </div>
+      <div>
+        <label class="label">返信トーン</label>
+        <div class="tone-grid">
+          <button class="tone-btn active" data-tone="formal">🎩 丁寧・フォーマル</button>
+          <button class="tone-btn" data-tone="warm">☀️ 温かみのある</button>
+          <button class="tone-btn" data-tone="apologetic">🙇 お詫び重視</button>
+          <button class="tone-btn" data-tone="grateful">🙏 感謝重視</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="input-header">
+        <label class="label" style="margin:0">口コミ内容</label>
+        <button class="img-btn" id="imgBtn">📷 画像から読み取る</button>
+        <input type="file" id="fileInput" accept="image/*" style="display:none">
+      </div>
+      <div class="drop-zone" id="dropZone">
+        <textarea id="reviewText" placeholder="口コミをここに貼り付け…"></textarea>
+      </div>
+      <div class="meta">
+        <span>画像をドロップでも読み取り可</span>
+        <span id="charCount">0文字</span>
+      </div>
+      <div class="preview-row" id="previewRow" style="display:none">
+        <img id="previewImg" src="" alt="preview">
+        <span>画像から読み取りました</span>
+        <button class="del-btn" id="delBtn">✕ 削除</button>
+      </div>
+    </div>
+
+    <div id="errorBox" class="error-box" style="display:none"></div>
+
+    <button class="gen-btn" id="genBtn">✦ 返信を生成する</button>
+
+    <div class="reply-box" id="replyBox" style="display:none">
+      <div class="reply-header">
+        <span class="reply-label">生成された返信</span>
+        <button class="copy-btn" id="copyBtn">コピー</button>
+      </div>
+      <div class="reply-body" id="replyBody"></div>
+    </div>
+  </main>
+
+  <script>
+    const TONE_LABELS = {
+      formal: "丁寧・フォーマル",
+      warm: "温かみのある",
+      apologetic: "お詫び重視",
+      grateful: "感謝重視"
+    };
+
+    let currentTone = "formal";
+
+    // Tone buttons
+    document.querySelectorAll('.tone-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTone = btn.dataset.tone;
+      });
+    });
+
+    // Char count
+    const reviewText = document.getElementById('reviewText');
+    reviewText.addEventListener('input', () => {
+      document.getElementById('charCount').textContent = reviewText.value.length + '文字';
+      document.getElementById('errorBox').style.display = 'none';
+    });
+
+    // Image upload
+    document.getElementById('imgBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+    document.getElementById('fileInput').addEventListener('change', e => {
+      if (e.target.files[0]) processImage(e.target.files[0]);
+    });
+
+    // Drag and drop
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault(); dropZone.classList.remove('over');
+      if (e.dataTransfer.files[0]) processImage(e.dataTransfer.files[0]);
+    });
+
+    // Delete preview
+    document.getElementById('delBtn').addEventListener('click', () => {
+      document.getElementById('previewRow').style.display = 'none';
+      document.getElementById('previewImg').src = '';
+    });
+
+    async function processImage(file) {
+      if (!file.type.startsWith('image/')) { showError('画像ファイルを選択してください'); return; }
+      const btn = document.getElementById('imgBtn');
+      btn.textContent = '読み取り中…';
+      btn.disabled = true;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const base64 = e.target.result.split(',')[1];
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('previewRow').style.display = 'flex';
+        try {
+          const res = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 1000,
+              messages: [{ role: 'user', content: [
+                { type: 'image', source: { type: 'base64', media_type: file.type, data: base64 } },
+                { type: 'text', text: 'この画像に含まれる口コミ・レビューのテキストを正確に読み取り、そのテキストだけを返してください。説明や前置きは不要です。' }
+              ]}]
+            })
+          });
+          const data = await res.json();
+          const text = data.content?.[0]?.text || '';
+          reviewText.value = text;
+          document.getElementById('charCount').textContent = text.length + '文字';
+        } catch { showError('画像の読み取りに失敗しました'); }
+        btn.textContent = '📷 画像から読み取る';
+        btn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Generate
+    document.getElementById('genBtn').addEventListener('click', async () => {
+      const text = reviewText.value.trim();
+      if (!text) { showError('口コミを入力してください'); return; }
+      const btn = document.getElementById('genBtn');
+      btn.textContent = '✦ 返信を生成中…';
+      btn.disabled = true;
+      document.getElementById('errorBox').style.display = 'none';
+      document.getElementById('replyBox').style.display = 'none';
+      const businessType = document.getElementById('businessType').value;
+      const toneLabel = TONE_LABELS[currentTone];
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [{ role: 'user', content: `あなたは${businessType}のオーナーです。以下のお客様の口コミに対して、${toneLabel}な口調で返信を作成してください。\n\n【口コミ内容】\n${text}\n\n返信文のみを出力してください。冒頭の挨拶から締めの言葉まで、実際に使える完成した返信文を書いてください。` }]
+          })
+        });
+        const data = await res.json();
+        const reply = data.content?.[0]?.text || '';
+        document.getElementById('replyBody').textContent = reply;
+        document.getElementById('replyBox').style.display = 'block';
+        document.getElementById('replyBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch { showError('返信の生成に失敗しました'); }
+      btn.textContent = '✦ 返信を生成する';
+      btn.disabled = false;
+    });
+
+    // Copy
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      const text = document.getElementById('replyBody').textContent;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✓ コピーしました';
+      btn.classList.add('done');
+      setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('done'); }, 2000);
+    });
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
